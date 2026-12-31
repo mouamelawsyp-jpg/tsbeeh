@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>المسبحة الإلكترونية</title>
+<meta name="claude:search" content="مسبحة إلكترونية لعدّ التسبيحات. يضغط المستخدم على الزر الدائري للعد، ويختار الذكر والهدف. Tasbih digital counter.">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,700;1,400&family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#141f3d;--ink:#ffffff;--soft:#26365f;--teal:#ffffff;--gold:#e8c063;color-scheme:dark;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+#cover{position:fixed;inset:0;z-index:5;width:100%;border-radius:0;background:linear-gradient(#f7efdc,#bfe3f7);color:#8a0303;display:grid;place-content:center;gap:12px;font-family:Amiri,serif;font-size:2.4rem;font-weight:700}
+#cover small{font:700 1rem Tajawal,sans-serif;justify-self:center;border:2px solid #8a0303;border-radius:999px;padding:8px 24px}
+#cover[hidden]{display:none}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+[aria-selected=true]{background:#fff;color:#141f3d}
+#done{font:700 3rem Amiri,serif;color:var(--gold);min-height:5rem;margin:8px 0}
+#done.go{animation:pop 1.6s ease-in-out infinite alternate}
+@keyframes pop{from{transform:scale(.85);opacity:.5}to{transform:scale(1.1);opacity:1}}
+@media(prefers-reduced-motion:reduce){#done.go{animation:none}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Tajawal,sans-serif;text-align:center}
+main{max-width:420px;margin:auto;padding:20px 16px}
+h1{font:700 1.3rem Tajawal,sans-serif;margin:0 0 16px}
+button,select{font:inherit;color:inherit;background:var(--soft);border:0;border-radius:10px;padding:10px 14px;cursor:pointer}
+:focus-visible{outline:3px solid var(--gold)}
+select{width:100%}
+#dhikr{font:700 2rem/1.8 Amiri,serif;margin:16px 0;min-height:3.6rem}
+#tap,#ztap{width:min(75vw,280px);aspect-ratio:1;border-radius:50%;padding:12px;background:conic-gradient(var(--gold) var(--p,0%),var(--soft) 0);touch-action:manipulation;user-select:none}
+#tap span,#ztap span{display:grid;place-content:center;height:100%;border-radius:50%;background:var(--bg);font-size:4.5rem;font-weight:700;color:var(--teal)}
+#tap:active,#ztap:active{transform:scale(.97)}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+p{margin:12px 0}
+</style>
+</head>
+<body>
+<button id="cover" onclick="this.hidden=true"><span>المسبحة الإلكترونية</span><small>اضغط للدخول</small><b style="position:absolute;left:0;right:0;bottom:calc(32px + env(safe-area-inset-bottom,0px));color:#000;font-size:2rem;line-height:1.7">من<br>مملوك الحسين</b></button>
+<main>
+<h1>المسبحة الإلكترونية</h1>
+<div class="row" role="tablist" style="margin:0 0 16px"><button role="tab" id="t1" aria-selected="true">المسبحة</button><button role="tab" id="t2" aria-selected="false">تسبيحة الزهراء عليها السلام</button></div>
+<div id="p1">
+<select id="sel" aria-label="اختر الذكر"></select>
+<div id="dhikr"></div>
+<button id="tap" aria-label="سبّح"><span id="n" aria-live="polite">0</span></button>
+<p id="info"></p>
+<div class="row" id="goals" aria-label="الهدف"></div>
+<div class="row">
+<button id="undo">تراجع</button>
+<button id="reset">تصفير</button>
+<button id="add">إضافة ذكر</button>
+</div>
+<div class="row" id="form" hidden><input id="txt" aria-label="نص الذكر" placeholder="اكتب الذكر" style="font:inherit;padding:10px;border-radius:10px;flex:1"><button id="save">حفظ</button></div>
+</div>
+<div id="p2" hidden>
+<div id="zd" style="font:700 2rem/1.8 Amiri,serif;margin:16px 0"></div>
+<button id="ztap" class="ring" aria-label="سبّح"><span id="zn" aria-live="polite">0</span></button>
+<p id="zi"></p>
+<div id="done" role="status"></div>
+<div class="row"><button id="zr">إعادة من البداية</button></div>
+</div>
+<p style="font:italic 400 1.05rem Amiri,serif;opacity:.75;margin:28px 0 0;text-align:center">أفلح من صلّى على محمد</p>
+<p style="font:italic 400 .95rem Amiri,serif;color:var(--gold);opacity:.85;margin:0;text-align:left">هيئة مملوك الحسين</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let s={list:["سُبْحَانَ اللَّهِ","الْحَمْدُ لِلَّهِ","اللَّهُ أَكْبَرُ","لَا إِلَٰهَ إِلَّا اللَّهُ","أَسْتَغْفِرُ اللَّهَ"],i:0,c:{},goal:33,total:0};
+try{Object.assign(s,JSON.parse(localStorage.getItem("tasbeeh")||"{}"))}catch(e){}
+let armed=false;
+function draw(){
+const c=s.c[s.i]||0,g=s.goal;
+$("sel").replaceChildren(...s.list.map((t,i)=>new Option(t,i,false,i==s.i)));
+$("dhikr").textContent=s.list[s.i];
+$("n").textContent=c;
+$("tap").style.setProperty("--p",(g?(c&&c%g==0?100:(c%g)/g*100):0)+"%");
+$("info").textContent=(g?`الجولات المكتملة: ${Math.floor(c/g)}، `:"")+`مجموع كل الأذكار: ${s.total}`;
+$("goals").replaceChildren(...[33,100,0].map(v=>{const b=document.createElement("button");b.textContent=v?"هدف "+v:"بلا هدف";b.setAttribute("aria-pressed",v==g);if(v==g)b.style.outline="2px solid var(--teal)";b.onclick=()=>{s.goal=v;draw()};return b}));
+$("reset").textContent=armed?"اضغط مجدداً للتأكيد":"تصفير";
+try{localStorage.setItem("tasbeeh",JSON.stringify(s))}catch(e){}
+}
+$("tap").onclick=()=>{armed=false;const c=s.c[s.i]=(s.c[s.i]||0)+1;s.total++;navigator.vibrate?.(s.goal&&c%s.goal==0?[150,80,150]:20);draw()};
+$("undo").onclick=()=>{if(s.c[s.i]){s.c[s.i]--;s.total--;draw()}};
+$("reset").onclick=()=>{if(armed){s.total-=s.c[s.i]||0;s.c[s.i]=0}armed=!armed;draw()};
+$("sel").onchange=e=>{s.i=+e.target.value;armed=false;draw()};
+$("add").onclick=()=>{$("form").hidden=!$("form").hidden};
+$("save").onclick=()=>{const t=$("txt").value.trim();if(t){s.i=s.list.push(t)-1;$("txt").value="";$("form").hidden=true;draw()}};
+draw();
+let z=0;
+try{z=Math.min(100,+localStorage.getItem("zahra")||0)}catch(e){}
+function zdraw(){
+const [t,n,m]=z<34?["اللَّهُ أَكْبَرُ",z,34]:z<67?["الْحَمْدُ لِلَّهِ",z-34,33]:["سُبْحَانَ اللَّهِ",z-67,33];
+$("zd").textContent=t;
+$("zn").textContent=n;
+$("ztap").style.setProperty("--p",n/m*100+"%");
+$("zi").textContent=`${n} من ${m}، المجموع ${z} من 100`;
+$("done").textContent=z==100?"تقبّل الله":"";
+$("done").className=z==100?"go":"";
+try{localStorage.setItem("zahra",z)}catch(e){}
+}
+$("ztap").onclick=()=>{if(z<100){z++;navigator.vibrate?.([34,67,100].includes(z)?[150,80,150]:20);zdraw()}};
+$("zr").onclick=()=>{z=0;zdraw()};
+for(const k of [1,2])$("t"+k).onclick=()=>{for(const j of [1,2]){$("p"+j).hidden=j!=k;$("t"+j).setAttribute("aria-selected",j==k)}};
+zdraw();
+</script>
+</body>
+</html>
